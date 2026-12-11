@@ -17,7 +17,8 @@ use tracing::{info, warn};
 use super::query::{FromRow, query, query_as, query_scalar};
 use super::watermark::BUMP_GENERATION;
 use super::{
-    AiSessionDatabase, Appended, CallRow, Claimant, DbError, Generation, SessionKey, Tokens,
+    AiSessionDatabase, Appended, CallRow, Claimant, DbError, Generation, SessionKey, StoredId,
+    Tokens,
 };
 use crate::ai_session::{AtuinSessionId, ContentBlocks, Message, ReprojectProgress};
 
@@ -545,10 +546,10 @@ impl AiSessionDatabase {
         .bind(id)
         .bind(harness)
         .bind(session)
-        .bind(source_id)
+        .bind(StoredId(source_id))
         .bind(parent_harness)
-        .bind(parent_session_id.clone())
-        .bind(msg.parent_source_id.as_ref().map(|s| s.as_ref()))
+        .bind(parent_session_id.as_deref().map(StoredId))
+        .bind(msg.parent_source_id.as_ref().map(|s| StoredId(s.as_ref())))
         .bind(timestamp)
         .bind(role_id)
         .bind(&prepared.content)
@@ -1057,7 +1058,7 @@ impl AiSessionDatabase {
         )
         .bind(host)
         .bind(session)
-        .bind(source_id)
+        .bind(StoredId(source_id))
         .execute(conn)?
         .rows_affected()
             > 0;
